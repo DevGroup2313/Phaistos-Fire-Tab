@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phaistos's window while it opens: its soft yellow, never purple, with dark status icons; the page then gives its own colours. -->
+<resources>
+    <color name="phaistos_window">#fbf8f0</color>
+    <style name="PhaistosWindow" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/phaistos_window</item>
+        <item name="android:statusBarColor">@color/phaistos_window</item>
+        <item name="android:navigationBarColor">@color/phaistos_window</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorPrimary">@color/phaistos_window</item>
+        <item name="android:colorPrimaryDark">@color/phaistos_window</item>
+        <item name="android:colorAccent">#8a6d1c</item>
+    </style>
+</resources>

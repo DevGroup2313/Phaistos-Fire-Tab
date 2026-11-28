@@ -83,12 +83,14 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Window w = getWindow();
-        if (Build.VERSION.SDK_INT >= 21) w.setStatusBarColor(Color.parseColor("#4e2c8a"));
+        // Phaistos's soft yellow, with dark status icons, until the page gives its own colours (setAppearance)
+        if (Build.VERSION.SDK_INT >= 21) w.setStatusBarColor(Color.parseColor("#fbf8f0"));
+        if (Build.VERSION.SDK_INT >= 23) w.getDecorView().setSystemUiVisibility(w.getDecorView().getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
 
         webView = new WebView(this);
         webView.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        webView.setBackgroundColor(Color.parseColor("#f5f3f7"));
+        webView.setBackgroundColor(Color.parseColor("#fbf8f0"));
         setContentView(webView);
 
         WebSettings s = webView.getSettings();

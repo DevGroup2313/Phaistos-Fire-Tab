@@ -17,7 +17,10 @@ LITE="${2:-}"   # optional: the copy without the built-in model
 cfg() { python3 -c "import json,sys;print(json.load(open('app.json')).get(sys.argv[1],sys.argv[2]))" "$1" "$2" 2>/dev/null || echo "$2"; }
 APP_ID="$(cfg app_id com.yannieforest.phaistos)"
 TEST="$(cfg test model)"
-ACTIVITY="$APP_ID/com.yannieforest.phaistos.MainActivity"
+# the activity's class keeps the package of the code it was made from (the engine's native code is bound to that name), so
+# it is read from the project here, and asked of the device itself once the app is installed
+NS="$(sed -n "s/^[[:space:]]*namespace[[:space:]]*'\([^']*\)'.*/\1/p" "$(dirname "$0")/app/build.gradle" 2>/dev/null | head -n 1)"
+ACTIVITY="$APP_ID/${NS:-$APP_ID}.MainActivity"
 # grep -c reads the whole listing: with pipefail, grep -q would end the pipe early
 # and the listing's SIGPIPE would read as "no model"
 if ! unzip -l "$APK" 2>/dev/null | grep -c "assets/models/builtin.json" > /dev/null; then
@@ -28,6 +31,9 @@ SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}"
 adb wait-for-device
 echo "Installing $(du -h "$APK" | cut -f1) app ($APP_ID, test: $TEST)..."
 adb install -r "$APK" || { echo "::error::the app did not install on the emulator"; exit 1; }
+R="$(adb shell cmd package resolve-activity --brief "$APP_ID" 2>/dev/null | tr -d '\r' | tail -n 1)"
+case "$R" in */*) ACTIVITY="$R" ;; esac
+echo "The app's activity: $ACTIVITY"
 adb logcat -c
 if [ "$TEST" = "model" ]; then
   adb shell am start -n "$ACTIVITY" --ez ingenium_selftest true
