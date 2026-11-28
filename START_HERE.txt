@@ -1,0 +1,332 @@
+Phaistos for Fire tablets: build kit
+====================================
+
+Kit made on 28 November 2026 by Ingenium's builder, from Ingenium's build
+files (the 3.12 build files of DevGroup2313/Ingenium-Android-fire, stored in
+this page on 15 October 2026).
+
+IN BRIEF
+
+1. Put the contents of the folder files_for_github into a new private GitHub
+   repository (section 5).
+2. GitHub builds and tests the app by itself in about 25 minutes.
+3. Download Phaistos-Android-Fire.apk from the repository's Releases page on
+   the Fire tablet and install it (section 6).
+
+1. WHAT THIS KIT DOES
+
+This kit lets you build the Phaistos app for Fire tablets yourself, on GitHub,
+without further help. GitHub's computers do all of the building. You need only
+a web browser, your GitHub account and the tablet.
+
+Phaistos is its own app, with its own app id (com.yannieforest.phaistos). It
+installs beside Ingenium, never over it.
+
+Each build makes these files:
+
+File | What it is | Size
+Phaistos-Android-Fire.apk | The app | about 26 MB
+
+The same files also work on Android phones and tablets.
+
+During each build, GitHub installs the app on a test Android device (an
+emulator) and checks that its page opens. The file is published only if it
+does.
+
+2. WHAT IS IN THIS KIT
+
+Item | Purpose
+START_HERE.html and START_HERE.txt | This guide, as a web page (it opens in
+    any browser, which can also print it) and as plain text
+files_for_github/ | Every file the GitHub repository needs, already in the
+    right folders (56 files)
+build_file_copy/build-android.yml.txt | A visible copy of the build
+    instructions file (see step B5)
+
+The most important parts of files_for_github/ are these:
+
+Path | Purpose
+.github/workflows/build-android.yml | Tells GitHub how to build, test and
+    publish the app. On a Mac this folder is hidden.
+app.json | Who the app is: its name, its app id and the start of its file
+    names
+phaistos.html | The app's page, which the app displays. The file keeps this
+    name so that every build step finds it.
+phaistos_android_project/ | The Android app around the page
+native/ | The engine that runs models (llama.cpp, version b11321)
+mobile_models.json | Which models are built into the app (if any), and where
+    the build downloads them
+signing/ | The app's signing key. Keep it safe and private (section 7).
+tools/, licences/, THIRD_PARTY_NOTICES.txt | Build helpers and licences
+INSTALL_MOBILE.md, README_FIRE.txt | Longer notes on installing and using the
+    apps
+
+3. WHAT YOU NEED
+
+* Your GitHub account.
+* A computer with Chrome, Edge or Safari for the upload. A tablet browser
+  cannot reliably upload folders.
+* The Fire tablet, with Fire OS 6 or newer. The app needs Android 7.0 or
+  newer; as far as I know, Fire OS 6 is based on Android 7.1. Settings, then
+  Device Options, then System Updates shows the tablet's version.
+
+4. A REPOSITORY OF ITS OWN
+
+Phaistos needs a repository of its own, separate from Ingenium's, so that its
+builds and its Releases page stay apart. Section 5 creates it. Later updates
+are made in that same repository (step B6).
+
+5. WAY B: BUILD IN A NEW REPOSITORY FROM THIS KIT
+
+B1. Create the repository
+
+1. Sign in at github.com. Click + at the top right, then New repository.
+2. Give it a name, for example phaistos.
+3. Choose Private. This matters, because the kit contains your signing key.
+4. Leave the other settings as they are and click Create repository.
+
+B2. Unzip the kit on your computer
+
+Double-click the kit's zip file, then open the folder files_for_github inside
+it.
+
+On a Mac, the .github folder inside it is hidden. In Finder, press Command,
+Shift and . (full stop) together to show hidden files. The same keys hide them
+again later. On Windows, the folder is visible.
+
+B3. Upload the files
+
+1. On the new repository's page, click the link uploading an existing file.
+   (Alternatively click Add file, then Upload files.)
+2. In Finder or File Explorer, select everything inside files_for_github,
+   including .github. Do not select the folder files_for_github itself.
+3. Drag the selection into the browser window, onto the upload area. Folders
+   keep their structure.
+4. Wait until all 56 files are listed.
+5. Check that the list includes .github/workflows/build-android.yml.
+6. Click Commit changes.
+
+B4. Watch the first build
+
+Click Actions. The build Build Phaistos for Fire and Android starts by itself
+after the upload. If GitHub asks whether to enable workflows, enable them and
+start the build: click the build's name on the left, then Run workflow. When
+it finishes, the files are on the repository's Releases page, under Phaistos
+(latest build).
+
+B5. If the build file did not upload
+
+If Actions shows no build, the hidden .github folder was left out. Create the
+file by hand:
+
+1. On the repository page, click Add file, then Create new file.
+2. In the name box, type exactly .github/workflows/build-android.yml. Each /
+   creates a folder.
+3. Open build_file_copy/build-android.yml.txt from the kit in a text editor
+   (TextEdit or Notepad). Select all of it, copy it, and paste it into the
+   large box on GitHub.
+4. Click Commit changes (twice, if GitHub asks again). The build starts.
+
+B6. Later updates
+
+To publish a new version of the app's page, make a fresh kit with Ingenium's
+builder, then upload only its files_for_github/phaistos.html to the same
+repository (Add file, Upload files, Commit changes). The build starts by
+itself, and the new version installs over the old one with your data kept.
+
+6. INSTALL THE APP ON THE FIRE TABLET
+
+1. On the tablet, open Silk Browser and sign in at github.com. The repository
+   is private, so GitHub releases its files only to you, signed in.
+2. Open the repository's Releases page and tap Phaistos-Android-Fire.apk. Use
+   Wi-Fi for a large file.
+3. When the download has finished, tap it. If the tablet refuses, open
+   Settings, then Security & Privacy, then Apps from Unknown Sources, and
+   allow Silk Browser (or the Files app). The names differ slightly between
+   Fire OS versions.
+4. Tap Install, then Open.
+
+Updates. Install a newer build's file in the same way. It installs over the
+old app, and the app's data remains. This works because every build is signed
+with the same key, and every build carries a larger version number than the
+one before.
+
+7. THE SIGNING KEY (IMPORTANT)
+
+files_for_github/signing/ingenium-release.keystore is the signing key. Its
+password is written in signing/SIGNING.txt.
+
+* Android installs an update only when it carries the same key as the
+  installed app. A different key means uninstalling first, which deletes the
+  data kept inside the app.
+* Anyone holding this key could make an app that installs over yours. Keep the
+  repository and this kit private.
+* Keep a copy of this kit in a safe place, for example on a USB stick.
+
+8. THE BUILT-IN MODELS (OPTIONAL)
+
+This app has no built-in model (mobile_models.json says null under "android").
+To give it one, put a list with one entry there, using the fields below.
+
+Field | Meaning
+file | The file name the model receives inside the app
+name | The name shown in the app
+url | The address the build downloads it from
+sha256 | The file's fingerprint. The build refuses any other file.
+size | The file's size in bytes
+licence | The name of a file in licences/ holding the model's licence text
+
+To use a GGUF model from Hugging Face:
+
+1. Open the model file's page on huggingface.co. For a large file, the page
+   normally lists its SHA256 value and its size; copy both.
+2. The download address has the form
+   https://huggingface.co/OWNER/MODEL/resolve/main/FILE.gguf.
+3. Put the model's licence text into licences/ and its file name into licence.
+4. Edit mobile_models.json on GitHub: open it, click the pencil icon, change
+   the values, and click Commit changes. A build starts by itself.
+
+For a Fire tablet, choose a model of roughly 0.5B to 1.5B parameters in the
+Q4_K_M form (a file under about 1 GB). Larger models load slowly or not at all
+with 2 to 4 GB of memory. These figures are approximate.
+
+9. IF SOMETHING GOES WRONG
+
+Open Actions, click the failed run, and click the step marked with a red cross
+to read what happened. To try again, click Re-run jobs, then Re-run failed
+jobs.
+
+Where it stopped | What to do
+No build starts at all | Check that .github/workflows/build-android.yml exists
+    at exactly that path (step B5). Under Settings, Actions, General, make
+    sure actions are allowed.
+Read who the app is (app.json) | app.json is missing or damaged. Upload it
+    again from the kit.
+Get llama.cpp b11321, or Put the built-in model and the current page into the
+    app | A download failed. Re-run later. If it keeps failing, a model may
+    have moved on Hugging Face; see section 8.
+Build the app | Re-run once. If it fails again in the same way, a file was
+    probably changed or uploaded incompletely; upload the kit again.
+Check the engine's processor parts are in the app | The app was built without
+    one of the engine's processor parts (one is built for each generation of
+    ARM chip). Re-run once. If it fails again, upload
+    phaistos_android_project/app/src/main/cpp/CMakeLists.txt and
+    phaistos_android_project/app/build.gradle again from the kit.
+Install on an Android emulator... | The app was built, but the test device
+    could not run it. Re-run once. The part of that step's log headed "what
+    the app said" explains why.
+Publish to the Releases page, with a permission error (403) | Under Settings,
+    Actions, General, Workflow permissions, choose Read and write permissions,
+    click Save, then re-run.
+A message that a runner or an action version is no longer supported | GitHub
+    retires old versions over time. In the build file, runs-on: ubuntu-24.04
+    may be changed to ubuntu-latest, and an action's @v4 to the newest version
+    listed on that action's own GitHub page.
+The tablet reports "App not installed" | The installed app is newer or carries
+    a different key. Install the newest build. If the key differs, uninstall
+    first (this deletes the app's data).
+No build minutes left | Wait for the next month (section 10).
+
+10. COSTS
+
+On a private repository, GitHub's free plan includes 2,000 build minutes a
+month. A Fire build uses approximately 25 of them. Keep the repository
+private: this kit contains your signing key, and only you should see its
+files. These are GitHub's terms at the time of writing and may change; the
+billing section of your GitHub account settings shows the current ones.
+
+11. WHAT WAS AND WAS NOT CHECKED
+
+* Version 3.6 (14 October 2026): the desk is never lost again. A window that
+  opens with an empty store (after an update, or at a new address while an
+  older copy is still open) takes the desk kept on disk instead of writing its
+  empty one over it; the desk on disk keeps a copy each day and before any
+  save that would suddenly shrink it; Settings, Data on this device, Find
+  earlier desks lists those copies and the desks the web view still holds from
+  an earlier address, and restores one. Using another computer's models: Find
+  my other computers searches the home network, and a failed connection says
+  why (on a Mac, the Local Network permission in Privacy & Security). Tested
+  in Chromium on Linux with a stand-in for the desktop bridge. Version 3.5 (14
+  October 2026): a saved conversation shows its keys, Edit, document cards and
+  times from the moment the app opens (before, they came only after a new
+  message); a round arrow takes the chat to its newest message; each message
+  and reply keeps its time; Fast answers without thinking first on the models
+  on this device; spreadsheets and slide decks made in the chat; the app
+  library; Memory; About lists what is running; and the icon is drawn the same
+  size as Carpe Diem's. Tested in Chromium and WebKit on Linux. When these
+  notes were written, GitHub had not yet built 3.5 for this device. Version
+  3.4 (13 October 2026) adds Lector (a whole app or long document read with
+  your own model), documents made in the chat (Word, PDF, Markdown), apps and
+  games that run beside the chat and become installable apps, Edit, Try again
+  and versions, and model settings from the house tiles and the chat menu.
+  These were tested in Chromium on Linux. When these notes were written,
+  GitHub had not yet built 3.4 for this device; the paragraph that follows
+  describes 3.3. Version 3.3 was built on GitHub on 13 October 2026 and passed
+  its test on an Android emulator (the built-in model answered a question)
+  before it was published. What changed since, and was tested in Chromium on
+  Linux only: the Code view opens a large page at once; the chat fills the
+  window and matches the live preview; the side buttons move as Carpe Diem's;
+  hover cards and previewed pages read correctly at night. It has not been
+  tried on a physical Fire tablet by me. Version 3.2 (10 October 2026) has not
+  been built on GitHub yet: GitHub's build machines were not available when
+  this kit was made, so these build files have not been run in the cloud for
+  3.2, and no 3.2 app has been tested on an emulator or a tablet. What was
+  checked for 3.2, on a Linux computer: the app's Java code compiled against
+  Android's version 35 libraries; the engine the app carries read a
+  conversation's instructions ahead, then answered "Paris" with LFM2.5 1.2B
+  Instruct, its first reply taking about 0.32 seconds instead of about 4.0
+  seconds; the app's page passed its tests in Chromium on Linux, with the real
+  engine (llama.cpp) running LFM2.5 1.2B Instruct where a model was needed:
+  Ingenium's ten rules reach every model's instructions (20 checks) and come
+  before the person's own layer (9 checks); tooltips above each control, in
+  each page's own colours and font (15 checks); the new sticky note papers,
+  Lavender first, with their names (7 checks); pasting from outside through
+  the edit panel (12 checks, with a stand-in for the app's clipboard); the
+  first reply no longer waits for the instructions (5 checks); building your
+  own AI on top of a model (18 checks); the model lineup for each device (45
+  checks); Support (33 checks); the first-start downloads (24 checks); and the
+  guided tour (22 checks). The converter turned LFM2.5 350M and Gemma 3 270M
+  into F16, Q8_0 and Q4_K_M files identical byte for byte to those of
+  llama.cpp's own converter and quantizer, in the browser, the Fire app and
+  the computer app (27 checks each), and both converted models answered
+  correctly. The paste through Android's own clipboard has not been tried on a
+  device. The last build that passed on GitHub is version 3.1: Ingenium's
+  Android build files were built and tested on GitHub on 9 October 2026 (build
+  3.1.20261009.18, at commit 4fc394e, with the app's name and id read from
+  app.json): the build checked that the app carries the engine's processor
+  parts, one for each generation of 64-bit ARM chip (from ARMv8.0 to ARMv9.2),
+  so that the engine can load the fastest part a tablet's chip supports when
+  it starts. On an Android emulator, the first built-in model (LFM2.5 1.2B
+  Instruct) answered "Paris" to "What is the capital of France?", the second
+  (LFM2.5 1.2B Thinking) thought before answering "Is 91 a prime number?" and
+  its thinking reached the page, the app reached the internet through itself
+  (a request to Wikipedia returned status 200), and the copy without the
+  models (about 15 MB) installed over the full app and opened. This build is
+  version 3.1 and carries the look approved on 9 October 2026: chat bubbles
+  that rise into place with a small spring when they first appear, lift under
+  the pointer and breathe gently while an answer is being written (minimal
+  motion and the system's reduce-motion setting turn this off); the raised 3D
+  look with light shadows; and no purple glow around the door's seal, the
+  purple keys or the app's icon, by day or by night. The look was checked in
+  Chromium on Linux in day and night, on a computer screen and a phone screen.
+  The guided tour (22 checks), Support (33 checks), the first-start downloads
+  (24 checks) and the live thinking view (10 checks) were tested again in
+  Chromium on Linux on this page. Joining a computer that lends its models was
+  tested in Chromium on Linux against a stand-in computer running the real
+  engine with LFM2.5 1.2B Instruct. The question the model reads is 428 tokens
+  long, because the clear-communication part of Support is added to it; it is
+  read once at the start of each conversation, and Support can switch it off.
+  The emulator is an x86 machine, so it tested how the engine loads its
+  processor part but not the choice between ARM parts; it is also far slower
+  than a tablet, and its speed varies from run to run (it read the 428-token
+  question in about 116 seconds, against about 240 seconds in the build
+  before), so its speeds say nothing about a Fire tablet. Joining a computer's
+  models was not tested from the emulator. The app has not been tried on a
+  physical Fire tablet, so the look of the new animation on one is not yet
+  known.
+* Phaistos's own page has not been built on GitHub yet. Its first build checks
+  that the page opens on the test device.
+* The app has not been tried on a physical Fire tablet, so its speed on your
+  tablet is not yet known.
+* GitHub renames buttons and pages from time to time. If a button named here
+  is missing, look for the nearest equivalent.

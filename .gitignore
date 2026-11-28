@@ -1,0 +1,34 @@
+# build output
+**/build/
+**/.gradle/
+**/.cxx/
+**/local.properties
+*.apk
+*.ipa
+*.aab
+# fetched at build time
+third_party/
+# the built-in models are downloaded by tools/prepare_builtin_model.py (they
+# are far bigger than GitHub allows in a repository)
+phaistos_android_project/app/src/main/assets/models/*.gguf
+phaistos_android_project/app/src/main/assets/models/*.txt
+phaistos_ios_project/Ingenium/Models/*.gguf
+phaistos_ios_project/Ingenium/Models/*.txt
+phaistos_ios_project/build/
+phaistos_ios_project/DerivedData/
+*.xcuserstate
+xcuserdata/
+.DS_Store
+/engine/
+*.before-engine-bake
+phaistos_android_project/app/src/main/assets/models/builtin.json
+phaistos_ios_project/Ingenium/Models/builtin.json
+phaistos_ios_project/Ingenium.xcodeproj/
+phaistos_ios_project/engine/build-ios-*/
+phaistos_ios_project/engine/include/
+phaistos_ios_project/engine/IngeniumEngine.xcframework/
+phaistos_ios_project/Payload/
+
+# Python caches
+__pycache__/
+*.pyc
