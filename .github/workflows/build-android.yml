@@ -5,6 +5,20 @@
 # emulator, and puts Ingenium-Android-Fire.apk (and a copy without the
 # built-in model) on this repository's Releases page. Nothing is needed on
 # your own computer.
+#
+# The signing key (3.25, 4 December 2026): Android installs a new build over
+# an older one only when both are signed with the same key. Until 3.24 nothing
+# kept the key between builds: each was signed with Android's debug key, which
+# a fresh GitHub machine makes anew, so each update asked for the old app to be
+# removed first. From 3.25 the first build makes a key of the app's own
+# (signing/ingenium-release.keystore, which app/build.gradle signs with when it
+# is there) and keeps it in this repository's build cache, never in its files,
+# then reads it back to be sure it was kept (if not, nothing is published);
+# every later build reads it back, checks that the app is signed with it, and
+# forgets it. GitHub drops a cache nobody has read for 7 days, so every Monday a
+# small job only reads it. (Android's own debug key could not be kept this way:
+# on GitHub's machines it is not where the cache looks, so Nexus's Fire build,
+# which tried, kept nothing.)
 name: Build Phaistos for Fire and Android
 
 on:
@@ -15,20 +29,39 @@ on:
       - '.github/workflows/build-ios.yml'
       - '**/*.md'
   workflow_dispatch: {}
+  schedule:
+    - cron: '41 5 * * 1'
 
 permissions:
   contents: write
 
 concurrency:
-  group: android-${{ github.ref }}
+  group: android-${{ github.ref }}-${{ github.event_name == 'schedule' && 'key' || 'build' }}
   cancel-in-progress: true
 
 env:
   LLAMA_TAG: b11321
 
 jobs:
+  keep-key:
+    name: Keep the signing key (read it, so GitHub keeps it)
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Read the signing key
+        id: key
+        uses: actions/cache/restore@v5
+        with:
+          path: signing/ingenium-release.keystore
+          key: phaistos-signing-key-v1
+      - name: Say whether it was there, and forget it
+        run: |
+          echo "The signing key was found: ${{ steps.key.outputs.cache-hit == 'true' }}" | tee -a "$GITHUB_STEP_SUMMARY"
+          rm -rf signing
+
   android:
     name: Build, test on an emulator, publish
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     steps:
@@ -46,7 +79,7 @@ jobs:
           print("APP_ID=" + a["app_id"])
           EOF
           # the build number: the version, the day and this repository's run number
-          echo "INGENIUM_BUILD=3.24.$(date -u +%Y%m%d).${{ github.run_number }}" >> "$GITHUB_ENV"
+          echo "INGENIUM_BUILD=3.25.$(date -u +%Y%m%d).${{ github.run_number }}" >> "$GITHUB_ENV"
           echo "INGENIUM_PLATFORM=Fire and Android" >> "$GITHUB_ENV"
           cat "$GITHUB_ENV"
 
@@ -89,12 +122,72 @@ jobs:
       - name: Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: The signing key, the same as every earlier build's
+        id: key
+        uses: actions/cache/restore@v5
+        with:
+          path: signing/ingenium-release.keystore
+          key: phaistos-signing-key-v1
+
+      - name: Make the signing key (the first build only)
+        if: steps.key.outputs.cache-hit != 'true'
+        # the password is the one app/build.gradle reads when none is set; the
+        # key is kept safe by staying out of the repository, not by its password
+        run: |
+          mkdir -p signing
+          keytool -genkeypair -noprompt -keystore signing/ingenium-release.keystore -storetype PKCS12 \
+            -storepass ingenium-local-signing -alias ingenium -keyalg RSA -keysize 3072 -validity 10000 \
+            -dname "CN=Phaistos"
+
       - name: Build the app
         working-directory: phaistos_android_project
         # chmod: a file uploaded through GitHub's website is not marked runnable
         run: |
+          test -s ../signing/ingenium-release.keystore || { echo "::error::no signing key"; exit 1; }
           chmod +x gradlew
           ./gradlew ingeniumApk --no-daemon --stacktrace
+
+      - name: Keep the signing key for the next builds (the first build only)
+        if: steps.key.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: signing/ingenium-release.keystore
+          key: phaistos-signing-key-v1
+
+      - name: Set the new key aside (the first build only)
+        if: steps.key.outputs.cache-hit != 'true'
+        run: mv signing/ingenium-release.keystore "$RUNNER_TEMP/made.keystore"
+
+      - name: Read the kept key back (the first build only)
+        id: kept
+        if: steps.key.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v5
+        with:
+          path: signing/ingenium-release.keystore
+          key: phaistos-signing-key-v1
+
+      - name: The app's signature (it must be the kept key's)
+        run: |
+          if [ "${{ steps.key.outputs.cache-hit }}" != "true" ]; then
+            # an app signed with a key that was not kept would ask, at the next build, to be removed again: publish nothing
+            cmp -s signing/ingenium-release.keystore "$RUNNER_TEMP/made.keystore" \
+              || { echo "::error::the new signing key could not be kept (the cache gives back another, or none); nothing is published"; exit 1; }
+          fi
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$BT/apksigner" verify --print-certs phaistos_android_project/app/build/outputs/apk/release/ingenium.apk | tee "$RUNNER_TEMP/certs.txt"
+          APK_SHA="$(grep -m1 'certificate SHA-256 digest' "$RUNNER_TEMP/certs.txt" | sed 's/.*: //')"
+          KEY_SHA="$(keytool -exportcert -keystore signing/ingenium-release.keystore -storepass ingenium-local-signing -alias ingenium | sha256sum | cut -d' ' -f1)"
+          echo "### Signature" >> "$GITHUB_STEP_SUMMARY"
+          echo "* Signing certificate (SHA-256): \`$APK_SHA\`; the same in every build means each installs over the one before" >> "$GITHUB_STEP_SUMMARY"
+          echo "* The key came from the build cache: ${{ steps.key.outputs.cache-hit == 'true' }}" >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ steps.key.outputs.cache-hit }}" != "true" ]; then
+            echo "* A new key was made by this build, kept for the next ones and read back the same" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          [ -n "$APK_SHA" ] && [ "$APK_SHA" = "$KEY_SHA" ] || { echo "::error::the app is not signed with the kept key ($APK_SHA, $KEY_SHA)"; exit 1; }
+
+      - name: Forget the signing key on this machine
+        if: always()
+        run: rm -rf signing "$RUNNER_TEMP/made.keystore"
 
       - name: Check the engine's processor parts are in the app
         # 64-bit ARM carries one processor part per chip generation; the
