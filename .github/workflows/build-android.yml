@@ -212,9 +212,10 @@ jobs:
           trap restore EXIT
           echo "### Phaistos Full for Fire and Android" >> "$GITHUB_STEP_SUMMARY"
           BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
-          python3 tools/make_full.py phaistos.html "$RUNNER_TEMP/phaistos_full.html" | tee -a "$GITHUB_STEP_SUMMARY"
+          # beside phaistos.html, where its carried files are: tools/app_page.py makes the page whole from them (made here, never committed)
+          python3 tools/make_full.py phaistos.html phaistos_full.html | tee -a "$GITHUB_STEP_SUMMARY"
           rm -f "$AS"/carried-*.txt
-          python3 tools/app_page.py "$RUNNER_TEMP/phaistos_full.html" "$AS/phaistos.html" --build "$INGENIUM_BUILD"
+          python3 tools/app_page.py phaistos_full.html "$AS/phaistos.html" --build "$INGENIUM_BUILD"
           if ! ( cd phaistos_android_project && ./gradlew ingeniumApk --no-daemon ) > "$RUNNER_TEMP/ed-full.log" 2>&1; then
             tail -60 "$RUNNER_TEMP/ed-full.log"; echo "::error::Phaistos Full could not be built"; exit 1
           fi
