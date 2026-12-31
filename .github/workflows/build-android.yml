@@ -185,6 +185,67 @@ jobs:
           fi
           [ -n "$APK_SHA" ] && [ "$APK_SHA" = "$KEY_SHA" ] || { echo "::error::the app is not signed with the kept key ($APK_SHA, $KEY_SHA)"; exit 1; }
 
+      # 4.13 (31 December 2026): Phaistos Full for Fire and Android, made beside the Master edition with every build, while the signing
+      # key is still here. Her words (30 December 2026): "Phaistos's Full and Master editions built and downloadable". Phaistos Full is the
+      # same page without the Author Studio and Selling these pages, made from this repository's own phaistos.html by tools/make_full.py;
+      # it is Phaistos itself (the same app id) and signed with the same key, so it installs over the Master edition. The Master edition's
+      # own app, page and models are put back after it, whatever happens, so the emulator below checks the Master edition. If Phaistos
+      # Full cannot be made, that is said, and the Master edition is published all the same.
+      - name: Build Phaistos Full for Fire and Android
+        id: full
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          OUT=phaistos_android_project/app/build/outputs/apk/release
+          AS=phaistos_android_project/app/src/main/assets
+          H="$RUNNER_TEMP/ed-hold"; rm -rf "$H"; mkdir -p "$H/assets"
+          cp "$OUT/ingenium.apk" "$H/"
+          if [ -f "$OUT/ingenium-no-model.apk" ]; then cp "$OUT/ingenium-no-model.apk" "$H/"; fi
+          for f in "$AS"/phaistos.html "$AS"/carried-*.txt; do if [ -f "$f" ]; then cp "$f" "$H/assets/"; fi; done
+          if [ -d "$AS/models" ]; then mv "$AS/models" "$H/models"; fi
+          restore() {
+            rm -f "$AS"/carried-*.txt; cp "$H/assets"/* "$AS/"
+            if [ -d "$H/models" ]; then rm -rf "$AS/models"; mv "$H/models" "$AS/models"; fi
+            cp "$H/ingenium.apk" "$OUT/ingenium.apk"
+            if [ -f "$H/ingenium-no-model.apk" ]; then cp "$H/ingenium-no-model.apk" "$OUT/ingenium-no-model.apk"; fi
+          }
+          trap restore EXIT
+          echo "### Phaistos Full for Fire and Android" >> "$GITHUB_STEP_SUMMARY"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          python3 tools/make_full.py phaistos.html "$RUNNER_TEMP/phaistos_full.html" | tee -a "$GITHUB_STEP_SUMMARY"
+          rm -f "$AS"/carried-*.txt
+          python3 tools/app_page.py "$RUNNER_TEMP/phaistos_full.html" "$AS/phaistos.html" --build "$INGENIUM_BUILD"
+          if ! ( cd phaistos_android_project && ./gradlew ingeniumApk --no-daemon ) > "$RUNNER_TEMP/ed-full.log" 2>&1; then
+            tail -60 "$RUNNER_TEMP/ed-full.log"; echo "::error::Phaistos Full could not be built"; exit 1
+          fi
+          F="$RUNNER_TEMP/Phaistos-Full-Android-Fire.apk"
+          cp "$OUT/ingenium.apk" "$F"
+          # who it is, as Android reads it: the Master edition's own id
+          "$BT/aapt2" dump badging "$H/ingenium.apk" > "$RUNNER_TEMP/m.badging"
+          "$BT/aapt2" dump badging "$F" > "$RUNNER_TEMP/f.badging"
+          WANT_PKG="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" "$RUNNER_TEMP/m.badging")"
+          GOT_PKG="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" "$RUNNER_TEMP/f.badging")"
+          [ -n "$WANT_PKG" ] && [ "$GOT_PKG" = "$WANT_PKG" ] || { echo "::error::Phaistos Full is $GOT_PKG, not the Master edition's $WANT_PKG"; exit 1; }
+          # and the key it is signed with: the Master edition's, so it installs over it
+          "$BT/apksigner" verify --print-certs "$F" > "$RUNNER_TEMP/f.certs"
+          F_SHA="$(grep -m1 'certificate SHA-256 digest' "$RUNNER_TEMP/f.certs" | sed 's/.*: //')"
+          M_SHA="$(grep -m1 'certificate SHA-256 digest' "$RUNNER_TEMP/certs.txt" | sed 's/.*: //')"
+          [ -n "$F_SHA" ] && [ "$F_SHA" = "$M_SHA" ] || { echo "::error::Phaistos Full is not signed with the Master edition's key"; exit 1; }
+          unzip -p "$F" assets/phaistos.html > "$RUNNER_TEMP/f_page.html"
+          grep -q 'window.PHX_EDITION="full"' "$RUNNER_TEMP/f_page.html" || { echo "::error::Phaistos Full's page does not say it is the Full edition"; exit 1; }
+          rm -f "$RUNNER_TEMP/f_page.html"
+          if unzip -l "$F" | grep -q "assets/models/builtin.json"; then echo "::error::Phaistos Full carries the built-in models"; exit 1; fi
+          echo "* Phaistos-Full-Android-Fire.apk: $(( ($(stat -c%s "$F") + 524288) / 1048576 )) MB; id $GOT_PKG; signed with the Master edition's key, so it installs over it" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: When Phaistos Full could not be built, say so
+        if: steps.full.outcome == 'failure'
+        run: |
+          echo "::warning::Phaistos Full could not be built: the Master edition is published"
+          echo "* **Phaistos Full could not be built this time** (see the step above); the Master edition is published." >> "$GITHUB_STEP_SUMMARY"
+          # the Master edition's own app must be the one the emulator checks: the step above puts it back; this says if it did not
+          sha256sum phaistos_android_project/app/build/outputs/apk/release/ingenium.apk "$RUNNER_TEMP/ed-hold/ingenium.apk" | awk '{print $1}' | uniq | wc -l | grep -qx 1 \
+            || { echo "::error::the Master edition's own app was not put back after Phaistos Full"; exit 1; }
+
       - name: Forget the signing key on this machine
         if: always()
         run: rm -rf signing "$RUNNER_TEMP/made.keystore"
@@ -239,6 +300,16 @@ jobs:
           if-no-files-found: warn
           compression-level: 0
 
+      - name: Keep Phaistos Full with this build (under Artifacts)
+        if: steps.full.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2, runs on Node.js 24
+        with:
+          name: phaistos-full-fire-tablet
+          path: ${{ runner.temp }}/Phaistos-Full-Android-Fire.apk
+          if-no-files-found: warn
+          compression-level: 0
+
       - name: Publish to the Releases page
         env:
           GH_TOKEN: ${{ github.token }}
@@ -249,6 +320,8 @@ jobs:
           if unzip -l "$OUT/ingenium.apk" | grep -q "assets/models/builtin.json"; then
             set -- "$@" "$OUT/ingenium-no-model.apk" "${APP_FILE}-Android-Fire-no-model.apk"
           fi
+          # 4.13: Phaistos Full, beside the Master edition (made above)
+          if [ -f "$RUNNER_TEMP/Phaistos-Full-Android-Fire.apk" ]; then set -- "$@" "$RUNNER_TEMP/Phaistos-Full-Android-Fire.apk" "Phaistos-Full-Android-Fire.apk"; fi
           bash tools/publish_release.sh "$@"
 
       - name: Say where to download it
@@ -256,3 +329,4 @@ jobs:
         run: |
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "**Download:** [the Releases page](https://github.com/${GITHUB_REPOSITORY}/releases/latest) · or **phaistos-fire-tablet** under Artifacts on this page" >> "$GITHUB_STEP_SUMMARY"
+          echo "Phaistos Full: **Phaistos-Full-Android-Fire.apk** on [the Releases page](https://github.com/${GITHUB_REPOSITORY}/releases/latest) · or **phaistos-full-fire-tablet** under Artifacts on this page" >> "$GITHUB_STEP_SUMMARY"
